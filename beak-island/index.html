@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>부리의 섬: 두 유전자와 자연선택</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#ECEFE7; --panel:#F7F8F3; --ink:#1C251F; --muted:#5A675D; --line:#C9D0C3;
+  --accent:#2F5D46; --accent-ink:#F7F8F3;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#121712; --panel:#1A211B; --ink:#E1E7DD; --muted:#98A69A; --line:#2E3A30;
+    --accent:#8DC3A2; --accent-ink:#121712; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#121712; --panel:#1A211B; --ink:#E1E7DD; --muted:#98A69A; --line:#2E3A30;
+  --accent:#8DC3A2; --accent-ink:#121712; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0; background:var(--paper); color:var(--ink);
+  font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px; margin:0 auto; padding:26px clamp(14px,3vw,30px) 44px}
+header{margin-bottom:18px}
+h1{font-family:"Gowun Batang","AppleMyungjo",serif; font-weight:700; font-size:clamp(28px,4vw,42px); line-height:1.1; margin:0 0 6px}
+header p{margin:0; color:var(--muted); max-width:52em}
+h2{font-size:15px; font-weight:600; margin:0 0 10px}
+.grid{display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:20px; align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.field-box{border-radius:6px; overflow:hidden; box-shadow:0 0 0 1px var(--line); background:#E6DEC8}
+#field{display:block; width:100%; aspect-ratio:3/2; cursor:crosshair}
+.toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0}
+button{font:inherit; font-size:14px; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:6px 13px; cursor:pointer}
+button.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; min-width:88px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+button[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+select{font:inherit; font-size:14px; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:6px 8px}
+.spacer{flex:1}
+.status{font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
+.status b{color:var(--ink); font-weight:600}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:16px}
+.side{display:flex; flex-direction:column; gap:14px}
+.envs{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.envs button{text-align:left; padding:8px 10px; display:flex; align-items:center; gap:8px}
+.envs button:last-child{grid-column:1/-1}
+.envs i{width:10px; height:10px; border-radius:50%; flex:none}
+.hint{font-size:13px; color:var(--muted); margin:8px 0 0; line-height:1.5}
+.pheno{display:grid; grid-template-columns:auto 1fr 1fr; gap:4px; font-size:13px}
+.pheno .h{color:var(--muted); display:flex; align-items:center; justify-content:center; text-align:center; padding:2px 4px; line-height:1.3}
+.pheno .c{border:1px solid var(--line); border-radius:4px; padding:7px 8px; background:var(--paper); line-height:1.35}
+.pheno .c b{display:flex; align-items:center; gap:6px; font-size:14px}
+.pheno .c b i{width:10px; height:10px; border-radius:50%}
+.pheno .c span{color:var(--muted); display:block}
+.pheno .c strong{font-variant-numeric:tabular-nums; font-size:16px; display:block; margin-top:2px}
+.pie-row{display:flex; justify-content:center; margin:12px 0 2px}
+#pie{width:140px; height:140px}
+.allele{margin-top:4px}
+.allele .row{display:flex; justify-content:space-between; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+.allele .bar{display:flex; height:10px; border-radius:3px; overflow:hidden; margin:3px 0 10px; background:var(--line)}
+.allele .bar i{display:block; height:100%}
+#line{display:block; width:100%; height:200px}
+.legend{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--muted); margin-top:6px}
+.legend i{display:inline-block; width:14px; height:3px; vertical-align:4px; margin-right:5px}
+.below{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; margin-top:14px}
+@media (max-width:640px){.below{grid-template-columns:minmax(0,1fr)}}
+.full{grid-column:1/-1}
+.mating{font-size:14px; line-height:1.7; font-variant-numeric:tabular-nums}
+.mating code{font-family:inherit; font-weight:600; background:var(--paper); border:1px solid var(--line); border-radius:3px; padding:0 5px}
+.small{font-size:13px; color:var(--muted); margin:0; line-height:1.5}
+ol.log{list-style:none; margin:0; padding:0; font-size:13.5px; line-height:1.5}
+ol.log li{padding:5px 0; border-bottom:1px solid var(--line); display:flex; gap:10px}
+ol.log li:last-child{border-bottom:0}
+ol.log time{color:var(--muted); flex:none; min-width:52px; font-variant-numeric:tabular-nums}
+.modes{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin:4px 0 18px; background:var(--panel)}
+.modes button{border:0; border-radius:0; padding:9px 20px; font-size:15px; background:transparent}
+.modes button + button{border-left:1px solid var(--line)}
+.modes button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+[hidden]{display:none!important}
+.scen-list{display:flex; flex-direction:column; gap:8px}
+.scen-list button{text-align:left; padding:11px 12px; background:var(--paper); line-height:1.45}
+.scen-list button b{display:block; font-size:15px}
+.scen-list button span{display:block; color:var(--muted); font-size:13px}
+.scen-list button small{display:block; color:var(--muted); font-size:12px; margin-top:4px}
+.scen-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:10px}
+.scen-head h2{margin:0}
+.linkbtn{border:0; background:none; padding:0; color:var(--accent); font-size:13px; text-decoration:underline; text-underline-offset:2px}
+ol.steps{list-style:none; margin:0 0 12px; padding:0; counter-reset:s}
+ol.steps li{counter-increment:s; display:grid; grid-template-columns:22px 1fr; gap:8px; padding:6px 0; font-size:14px; color:var(--muted); align-items:start}
+ol.steps li::before{content:counter(s); width:22px; height:22px; border-radius:50%; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:12px; font-variant-numeric:tabular-nums}
+ol.steps li.done::before{content:"✓"; background:var(--line); color:var(--ink)}
+ol.steps li.now{color:var(--ink); font-weight:600}
+ol.steps li.now::before{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.prog{height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:6px; grid-column:2}
+.prog i{display:block; height:100%; background:var(--accent)}
+.narr{border-left:3px solid var(--accent); padding:2px 0 2px 12px; margin:0 0 12px}
+.narr p{margin:0 0 6px; font-size:14px; line-height:1.6}
+.narr p.q{color:var(--muted); font-size:13.5px}
+.narr p.q b{color:var(--ink); font-weight:600}
+.result{background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:12px; margin:0 0 12px}
+.result h3{font-size:15px; margin:0 0 6px}
+.result p{margin:0 0 6px; font-size:14px}
+.btnrow{display:flex; gap:8px; flex-wrap:wrap}
+.sl{margin:10px 0 0}
+.sl .row{display:flex; justify-content:space-between; align-items:center; font-size:14px; gap:8px}
+.sl .row label{display:flex; align-items:center; gap:6px}
+.sl .row i{width:10px; height:10px; border-radius:50%}
+.sl output{font-variant-numeric:tabular-nums; font-weight:600; font-size:13.5px}
+.sl input{width:100%; accent-color:var(--accent); margin:2px 0 0}
+.sub{font-size:13px; font-weight:600; margin:16px 0 0; padding-top:12px; border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>부리의 섬</h1>
+    <p>처음엔 길고 단단한 부리를 가진 새들의 집단입니다. 환경이 바뀌면 먹이에 맞지 않는 부리를 가진 개체가 굶어 죽고, 남은 개체끼리 번식해 다음 세대를 이룹니다.</p>
+  </header>
+  <div class="modes" role="group" aria-label="모드">
+    <button data-mode="scenario" aria-pressed="true">추천 시나리오</button>
+    <button data-mode="free" aria-pressed="false">자유 실험</button>
+  </div>
+
+  <div class="grid">
+    <main>
+      <div class="field-box"><canvas id="field" aria-label="새와 먹이가 움직이는 섬 시뮬레이션"></canvas></div>
+      <div class="toolbar">
+        <button id="play" class="primary">시작</button>
+        <button id="reset" data-free>다시 시작</button>
+        <select id="startPop" aria-label="처음 집단" data-free>
+          <option value="carrier" selected>처음 집단: AA BB 무리 (열성 숨어 있음)</option>
+          <option value="pure">처음 집단: 순수한 AA BB (돌연변이만)</option>
+          <option value="mixed">처음 집단: 골고루 섞임</option>
+        </select>
+        <select id="speed" aria-label="배속">
+          <option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option>
+        </select>
+        <span class="spacer"></span>
+        <span class="status">개체 <b id="sPop">0</b>, 평균 세대 <b id="sGen">0</b></span>
+      </div>
+
+      <section class="card">
+        <h2>시간에 따른 부리 모양 비율</h2>
+        <canvas id="line" aria-label="부리 모양 비율 변화 그래프. 세로 점선은 환경이 바뀐 시점입니다."></canvas>
+        <div class="legend" id="lineLegend"></div>
+      </section>
+
+      <div class="below">
+        <section class="card">
+          <h2>마지막 번식</h2>
+          <div id="mating"><p class="small">두 성체가 부딪히면 여기에 나타납니다.</p></div>
+        </section>
+        <section class="card">
+          <h2>일어난 일</h2>
+          <ol class="log" id="log"></ol>
+        </section>
+      </div>
+    </main>
+
+    <aside class="side">
+      <section class="card" id="scenPanel"></section>
+
+      <section class="card" id="freePanel" hidden>
+        <h2>환경 바꾸기</h2>
+        <div class="envs" id="envs"></div>
+        <div class="sub">먹이 비율 직접 조절</div>
+        <div id="mixSliders"></div>
+        <p class="hint">슬라이더를 움직이면 “직접 만든 환경”으로 바뀝니다.</p>
+        <div class="sub">섬의 조건</div>
+        <div class="sl">
+          <div class="row"><label for="foodAmt">먹이 양</label><output id="oFood"></output></div>
+          <input type="range" id="foodAmt" min="0.1" max="1" step="0.05" value="0.5">
+        </div>
+        <div class="sl">
+          <div class="row"><label for="mut">돌연변이율 (생식세포당)</label><output id="oMut"></output></div>
+          <input type="range" id="mut" min="0" max="5" step="0.1" value="1">
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>부리 모양 (표현형)</h2>
+        <div class="pheno" id="pheno"></div>
+        <div class="pie-row"><canvas id="pie" aria-label="표현형 비율 원그래프"></canvas></div>
+      </section>
+
+      <section class="card allele">
+        <h2>대립유전자 빈도</h2>
+        <div class="row"><span>A 긴 부리</span><span id="fA"></span><span>a 짧은 부리</span></div>
+        <div class="bar"><i id="barA" style="background:#6E6A5E"></i><i style="background:#C9C2AE;flex:1"></i></div>
+        <div class="row"><span>B 단단한 부리</span><span id="fB"></span><span>b 얇은 부리</span></div>
+        <div class="bar"><i id="barB" style="background:#6E6A5E"></i><i style="background:#C9C2AE;flex:1"></i></div>
+        <p class="small">겉모습이 같아도 열성 대립유전자(a, b)는 Aa, Bb 속에 숨어 남아 있을 수 있습니다.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   부리의 섬: 두 쌍의 대립유전자 (A: 길이, B: 굵기)
+   A_ = 긴 부리,  aa = 짧은 부리
+   B_ = 단단한 부리, bb = 얇은 부리
+   ========================================================= */
+const W = 900, H = 600;
+const MAX_POP = 260, MAX_FOOD = 170;
+const MATURE = 200, COOLDOWN = 260;
+const SAMPLE_EVERY = 60;
+
+// 사용자가 조절하는 값 (시나리오에서는 기본값으로 고정)
+const settings = { mutation: 0.01, foodRate: 0.5 };
+const DEFAULTS = { mutation: 0.01, foodRate: 0.5 };
+
+// 표현형 → 먹이 (손그림 정리 내용)
+const PHENO = {
+  LH: { name: '길고 단단', geno: 'A_ B_', food: '단단한 씨앗', color: '#8A5A2B' },
+  LT: { name: '길고 얇음', geno: 'A_ bb', food: '선인장', color: '#3F8A4A' },
+  SH: { name: '짧고 단단', geno: 'aa B_', food: '열매', color: '#C2453B' },
+  ST: { name: '짧고 얇음', geno: 'aa bb', food: '작은 벌레', color: '#4C68B0' }
+};
+const KEYS = ['LH', 'LT', 'SH', 'ST'];
+
+// 미리 만든 환경: 각 먹이가 나타나는 비율(%)
+const PRESETS = {
+  seed:   { name: '씨앗 덤불',     mix: { LH: 76, LT: 8,  SH: 8,  ST: 8 } },
+  cactus: { name: '선인장 사막',   mix: { LH: 8,  LT: 76, SH: 8,  ST: 8 } },
+  fruit:  { name: '열매 숲',       mix: { LH: 8,  LT: 8,  SH: 76, ST: 8 } },
+  insect: { name: '벌레 습지',     mix: { LH: 8,  LT: 8,  SH: 8,  ST: 76 } },
+  mixed:  { name: '골고루 있는 섬', mix: { LH: 25, LT: 25, SH: 25, ST: 25 } }
+};
+
+/* ---------------- 추천 시나리오 ---------------- */
+const pct = (c, k) => c.n ? Math.round(c[k] / c.n * 100) : 0;
+const SCENARIOS = [
+  {
+    id: 'hidden', title: '숨어 있던 열성 유전자',
+    summary: '모두 같아 보이는 집단에서 새로운 부리가 나타납니다.',
+    start: 'carrier',
+    steps: [
+      { env: 'seed', frames: 3000,
+        text: '처음에는 모두 길고 단단한 부리처럼 보입니다. 하지만 일부는 Aa, Bb로 열성 대립유전자를 숨기고 있습니다.',
+        q: '보인자끼리 번식하면 어떤 부리가 태어날까요? 표현형 표에 다른 부리가 조금씩 생기는지 보세요.' },
+      { env: 'cactus', frames: 9000,
+        text: '선인장이 많은 사막으로 바뀌었습니다. 길고 단단한 부리는 먹이를 찾기 어려워 굶어 죽기 시작합니다.',
+        q: '숨어 있던 b 대립유전자의 빈도가 어떻게 변하나요?' }
+    ],
+    lesson: c => c.n
+      ? `길고 얇은 부리(A_ bb)가 ${pct(c, 'LT')}%가 되었습니다. 처음엔 보이지 않던 b가 Bb 속에 숨어 있었기 때문에, 환경이 바뀌었을 때 bb 개체가 태어나 살아남을 수 있었습니다.`
+      : '이번에는 집단이 사라졌습니다. 숨은 b가 너무 적어 bb 개체가 제때 태어나지 못했습니다. 다시 실행하면 결과가 달라질 수 있습니다.'
+  },
+  {
+    id: 'cycle', title: '환경이 계속 바뀌는 섬',
+    summary: '손그림의 흐름 그대로, 환경 변화와 번식을 여러 번 반복합니다.',
+    start: 'carrier',
+    steps: [
+      { env: 'seed', frames: 3500,
+        text: '처음은 AA BB 부리 집단입니다. 단단한 씨앗이 많아 모두 잘 먹고 번식합니다.',
+        q: '표현형 표에서 길고 단단한 부리가 아닌 개체가 보이나요?' },
+      { env: 'cactus', frames: 7000,
+        text: '첫 번째 환경 변화: 선인장 사막. 불리한 개체가 죽고, 남은 개체끼리 번식해 후손을 남깁니다.',
+        q: '어떤 부리가 늘어나고 있나요? 그 부리의 유전자형은 무엇일까요?' },
+      { env: 'fruit', frames: 8000,
+        text: '두 번째 환경 변화: 열매 숲. 이번에는 짧고 단단한 부리(aa B_)가 필요합니다.',
+        q: '선인장 사막에서 줄어들었던 B가 다시 늘어날 수 있었던 이유는 무엇일까요?' },
+      { env: 'insect', frames: 8000,
+        text: '세 번째 환경 변화: 벌레 습지. 짧고 얇은 부리(aa bb)만 먹이를 잘 먹습니다.',
+        q: 'a와 b 대립유전자 빈도가 모두 높아지고 있나요?' },
+      { env: 'mixed', frames: 6000,
+        text: '마지막 환경 변화: 네 가지 먹이가 골고루 있는 섬입니다.',
+        q: '한 가지 부리만 남나요, 여러 부리가 함께 사나요?' }
+    ],
+    lesson: c => c.n
+      ? `환경이 바뀔 때마다 그 먹이에 맞는 부리가 늘어났습니다. 먹이가 골고루 있는 지금은 네 부리가 ${KEYS.map(k => pct(c, k) + '%').join(', ')}로 함께 살고 있습니다.`
+      : '중간에 집단이 사라졌습니다. 환경이 바뀌었을 때 맞는 부리가 하나도 없었기 때문입니다. 다시 실행하면 결과가 달라질 수 있습니다.'
+  },
+  {
+    id: 'pure', title: '다양성이 없는 집단',
+    summary: '열성 대립유전자가 전혀 없는 집단은 환경 변화를 견딜까요?',
+    start: 'pure',
+    steps: [
+      { env: 'seed', frames: 2500,
+        text: '모든 개체가 AA BB입니다. 새로운 부리는 아주 드문 돌연변이로만 생길 수 있습니다.',
+        q: '“숨어 있던 열성 유전자” 시나리오와 무엇이 다른가요?' },
+      { env: 'cactus', frames: 9000,
+        text: '선인장 사막으로 바뀌었습니다. bb 개체가 태어나려면 b를 가진 부모 둘이 만나야 합니다.',
+        q: '집단이 살아남을 수 있을까요?' }
+    ],
+    lesson: c => c.n
+      ? `운 좋게 돌연변이로 생긴 b가 퍼져 길고 얇은 부리가 ${pct(c, 'LT')}%가 되었습니다. 하지만 여러 번 실행해 보면 대부분 사라집니다.`
+      : '집단이 모두 사라졌습니다. 열성 대립유전자가 숨어 있지 않으면 환경이 갑자기 바뀌었을 때 적응할 재료가 없습니다. 유전적 다양성이 집단을 지켜 줍니다.'
+  },
+  {
+    id: 'coexist', title: '먹이가 골고루 있는 섬',
+    summary: '여러 부리가 함께 살다가 한 가지 먹이만 남으면 어떻게 될까요?',
+    start: 'mixed',
+    steps: [
+      { env: 'mixed', frames: 5000,
+        text: '네 가지 먹이가 골고루 있습니다. 각 부리는 자기 먹이를 먹으며 함께 삽니다.',
+        q: '네 부리의 비율이 비슷하게 유지되나요?' },
+      { env: 'insect', frames: 8000,
+        text: '벌레 습지로 바뀌었습니다. 이제 짧고 얇은 부리만 먹이가 풍부합니다.',
+        q: '다른 부리는 완전히 사라지나요, 조금씩 남나요?' }
+    ],
+    lesson: c => c.n
+      ? `짧고 얇은 부리가 ${pct(c, 'ST')}%로 가장 많아졌습니다. 다른 부리도 적은 먹이를 먹으며 조금씩 남아 있어서, 환경이 다시 바뀌면 늘어날 수 있습니다.`
+      : '집단이 사라졌습니다. 다시 실행해 보세요.'
+  }
+];
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.random() < 0.5 ? 0 : 1];
+function turn(h, t, m) { const d = Math.atan2(Math.sin(t - h), Math.cos(t - h)); return h + Math.max(-m, Math.min(m, d)); }
+const sortPair = (p, up) => (p[0] === up || p[1] !== up) ? p[0] + p[1] : p[1] + p[0];
+
+/* ---------------- 새(개체) 클래스 ---------------- */
+class Bird {
+  constructor(x, y, A, B, gen = 0) {
+    this.x = x; this.y = y;
+    this.A = A; this.B = B;                         // 예: ['A','a'], ['b','b']
+    this.long = A.includes('A');                    // 우성 A가 하나라도 있으면 긴 부리
+    this.hard = B.includes('B');                    // 우성 B가 하나라도 있으면 단단한 부리
+    this.pheno = (this.long ? 'L' : 'S') + (this.hard ? 'H' : 'T');
+    this.genotype = sortPair(A, 'A') + ' ' + sortPair(B, 'B');
+    this.heading = rand(0, Math.PI * 2);
+    this.speed = rand(1.0, 1.2);
+    this.energy = rand(45, 65); this.age = 0; this.maxAge = rand(2000, 2800);
+    this.cooldown = rand(60, 200); this.gen = gen; this.alive = true;
+  }
+  // 독립의 법칙: 길이 유전자와 굵기 유전자를 각각 따로 무작위로 고른다
+  gamete() {
+    let a = pick(this.A), b = pick(this.B), mut = false;
+    if (Math.random() < settings.mutation) { a = a === 'A' ? 'a' : 'A'; mut = true; }
+    if (Math.random() < settings.mutation) { b = b === 'B' ? 'b' : 'B'; mut = true; }
+    return { a, b, mut };
+  }
+  canMate() { return this.alive && this.age > MATURE && this.cooldown <= 0 && this.energy > 45; }
+  update(world) {
+    this.age++; this.cooldown--;
+    this.energy -= 0.055;
+    // 배가 부르고 번식할 수 있으면 짝을 찾아간다
+    if (this.canMate() && this.energy > 55) {
+      let mate = null, md = 160;
+      for (const o of world.ready) {
+        if (o === this) continue;
+        const d = Math.hypot(o.x - this.x, o.y - this.y);
+        if (d < md) { md = d; mate = o; }
+      }
+      if (mate) {
+        this.heading = turn(this.heading, Math.atan2(mate.y - this.y, mate.x - this.x), 0.2);
+        this.move();
+        return;
+      }
+    }
+    // 자기 부리에 맞는 먹이를 찾아간다
+    let best = -1, bd = 70;
+    for (let i = 0; i < world.food.length; i++) {
+      const f = world.food[i];
+      if (f.type !== this.pheno) continue;
+      const d = Math.hypot(f.x - this.x, f.y - this.y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    if (best >= 0) {
+      const f = world.food[best];
+      if (bd < 7) { this.energy = Math.min(100, this.energy + 28); world.food.splice(best, 1); }
+      else this.heading = turn(this.heading, Math.atan2(f.y - this.y, f.x - this.x), 0.2);
+    } else {
+      this.heading += rand(-0.25, 0.25);   // 맞는 먹이가 안 보이면 무작위로 움직임
+    }
+    this.move();
+  }
+  move() {
+    this.x += Math.cos(this.heading) * this.speed;
+    this.y += Math.sin(this.heading) * this.speed;
+    if (this.x < 8 || this.x > W - 8) { this.heading = Math.PI - this.heading; this.x = Math.max(8, Math.min(W - 8, this.x)); }
+    if (this.y < 8 || this.y > H - 8) { this.heading = -this.heading; this.y = Math.max(8, Math.min(H - 8, this.y)); }
+  }
+}
+
+/* ---------------- 세계 ---------------- */
+class World {
+  constructor() { this.ready = []; this.envId = 0; this.reset('carrier', PRESETS.seed); }
+  reset(start, env) {
+    this.tick = 0; this.birds = []; this.food = []; this.history = []; this.events = [];
+    this.lastMating = null; this.prevCounts = null;
+    this.env = { name: env.name, mix: { ...env.mix } }; this.envId++;
+    for (let i = 0; i < 70; i++) {
+      let A, B;
+      if (start === 'pure') { A = ['A', 'A']; B = ['B', 'B']; }
+      else if (start === 'mixed') {
+        A = [pick(['A', 'a']), pick(['A', 'a'])]; B = [pick(['B', 'b']), pick(['B', 'b'])];
+      } else {                       // 겉보기엔 모두 길고 단단하지만 일부는 열성을 숨김
+        A = Math.random() < 0.7 ? ['A', 'A'] : ['A', 'a'];
+        B = Math.random() < 0.7 ? ['B', 'B'] : ['B', 'b'];
+      }
+      const b = new Bird(rand(10, W - 10), rand(10, H - 10), A, B, 0);
+      b.age = rand(0, 1000);
+      this.birds.push(b);
+    }
+    for (let i = 0; i < 90; i++) this.spawnFood();
+    this.log(`처음 집단 ${this.birds.length}마리, 환경은 ${this.env.name}`);
+    this.sample();
+  }
+  spawnFood() {
+    const mix = this.env.mix, total = KEYS.reduce((s, k) => s + mix[k], 0);
+    if (total <= 0) return;
+    let r = Math.random() * total, type = 'LH';
+    for (const k of KEYS) { r -= mix[k]; if (r <= 0) { type = k; break; } }
+    this.food.push({ x: rand(8, W - 8), y: rand(8, H - 8), type, life: rand(700, 1100) });
+  }
+  setEnv(env, quiet) {
+    this.env = { name: env.name, mix: { ...env.mix } };
+    this.envId++;
+    if (!quiet) this.log(`환경 변화: ${env.name}`);
+  }
+  log(text) {
+    const gen = this.birds.length ? this.birds.reduce((s, b) => s + b.gen, 0) / this.birds.length : 0;
+    this.events.unshift({ gen: gen.toFixed(1), text });
+    if (this.events.length > 8) this.events.pop();
+  }
+  mate(p, q) {
+    const g1 = p.gamete(), g2 = q.gamete();
+    const child = new Bird((p.x + q.x) / 2, (p.y + q.y) / 2, [g1.a, g2.a], [g1.b, g2.b], Math.max(p.gen, q.gen) + 1);
+    child.energy = 36;
+    p.energy -= 18; q.energy -= 18; p.cooldown = q.cooldown = COOLDOWN;
+    this.birds.push(child);
+    this.lastMating = { p: p.genotype, q: q.genotype, g1: g1.a + g1.b, g2: g2.a + g2.b, child: child.genotype, pheno: child.pheno, mut: g1.mut || g2.mut };
+  }
+  step() {
+    this.tick++;
+    if (this.food.length < MAX_FOOD && Math.random() < settings.foodRate) this.spawnFood();
+    for (const f of this.food) f.life--;
+    this.food = this.food.filter(f => f.life > 0);
+    this.ready = this.birds.filter(b => b.canMate());
+    for (const b of this.birds) b.update(this);
+    // 충돌하면 번식
+    if (this.birds.length < MAX_POP) {
+      const ready = this.birds.filter(b => b.canMate());
+      outer: for (let i = 0; i < ready.length; i++) {
+        for (let j = i + 1; j < ready.length; j++) {
+          const a = ready[i], b = ready[j];
+          if (a.cooldown > 0 || b.cooldown > 0) continue;
+          if (Math.abs(a.x - b.x) < 12 && Math.abs(a.y - b.y) < 12) {
+            this.mate(a, b);
+            if (this.birds.length >= MAX_POP) break outer;
+          }
+        }
+      }
+    }
+    // 불리한 개체는 굶어 죽고, 늙으면 죽는다
+    for (const b of this.birds) if (b.energy <= 0 || b.age > b.maxAge) b.alive = false;
+    this.birds = this.birds.filter(b => b.alive);
+    if (this.tick % SAMPLE_EVERY === 0) this.sample();
+  }
+  counts() {
+    const c = { LH: 0, LT: 0, SH: 0, ST: 0, n: this.birds.length, A: 0, B: 0, gen: 0 };
+    for (const b of this.birds) {
+      c[b.pheno]++; c.gen += b.gen;
+      c.A += b.A.filter(x => x === 'A').length;
+      c.B += b.B.filter(x => x === 'B').length;
+    }
+    c.gen = c.n ? c.gen / c.n : 0;
+    return c;
+  }
+  sample() {
+    const c = this.counts(), n = c.n || 1;
+    this.history.push({ LH: c.LH / n, LT: c.LT / n, SH: c.SH / n, ST: c.ST / n, gen: c.gen, envId: this.envId, envName: this.env.name, empty: c.n === 0 });
+    if (this.history.length > 500) {
+      this.history = this.history.filter((s, i, arr) => i % 2 === 0 || (i > 0 && arr[i - 1].envId !== s.envId));
+    }
+    if (this.prevCounts) {
+      for (const k of KEYS) {
+        if (this.prevCounts[k] === 0 && c[k] > 0) this.log(`${PHENO[k].name} 부리가 처음 나타남`);
+        if (this.prevCounts[k] > 0 && c[k] === 0) this.log(`${PHENO[k].name} 부리가 모두 사라짐`);
+      }
+      if (this.prevCounts.n > 0 && c.n === 0) this.log('집단이 모두 사라짐');
+    }
+    this.prevCounts = c;
+  }
+}
+
+/* ---------------- 그리기 ---------------- */
+const field = document.getElementById('field'), fctx = field.getContext('2d');
+let scale = 1, dpr = 1;
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function sizeField() {
+  dpr = window.devicePixelRatio || 1;
+  const w = field.clientWidth;
+  field.width = Math.round(w * dpr); field.height = Math.round(w * H / W * dpr);
+  scale = w / W;
+}
+function drawFood(f) {
+  const col = PHENO[f.type].color;
+  fctx.fillStyle = col;
+  if (f.type === 'LH') {               // 단단한 씨앗: 타원
+    fctx.beginPath(); fctx.ellipse(f.x, f.y, 4.5, 3, 0.6, 0, Math.PI * 2); fctx.fill();
+    fctx.strokeStyle = 'rgba(0,0,0,.35)'; fctx.lineWidth = 1; fctx.stroke();
+  } else if (f.type === 'LT') {        // 선인장: 줄기와 가지
+    fctx.fillRect(f.x - 1.8, f.y - 6, 3.6, 12);
+    fctx.fillRect(f.x - 5.5, f.y - 2, 3, 5); fctx.fillRect(f.x + 2.5, f.y - 4, 3, 5);
+  } else if (f.type === 'SH') {        // 열매: 동그라미
+    fctx.beginPath(); fctx.arc(f.x, f.y, 4, 0, Math.PI * 2); fctx.fill();
+    fctx.fillStyle = '#3F8A4A'; fctx.fillRect(f.x - 0.8, f.y - 6.5, 1.6, 3);
+  } else {                              // 작은 벌레: 몸과 날개
+    fctx.beginPath(); fctx.arc(f.x, f.y, 2, 0, Math.PI * 2); fctx.fill();
+    fctx.globalAlpha = 0.45;
+    fctx.beginPath(); fctx.ellipse(f.x - 2.5, f.y - 2, 2.5, 1.5, -0.5, 0, Math.PI * 2); fctx.fill();
+    fctx.beginPath(); fctx.ellipse(f.x + 2.5, f.y - 2, 2.5, 1.5, 0.5, 0, Math.PI * 2); fctx.fill();
+    fctx.globalAlpha = 1;
+  }
+}
+function drawBird(b) {
+  const r = b.age < MATURE ? 5 : 7;
+  const len = b.long ? 11 : 5;          // 부리 길이
+  const half = b.hard ? 3.6 : 1.4;      // 부리 굵기
+  fctx.save();
+  fctx.translate(b.x, b.y); fctx.rotate(b.heading);
+  // 부리
+  fctx.fillStyle = '#2A251C';
+  fctx.beginPath(); fctx.moveTo(r - 1, -half); fctx.lineTo(r - 1 + len, 0); fctx.lineTo(r - 1, half); fctx.closePath(); fctx.fill();
+  // 몸
+  fctx.fillStyle = PHENO[b.pheno].color;
+  fctx.beginPath(); fctx.arc(0, 0, r, 0, Math.PI * 2); fctx.fill();
+  fctx.strokeStyle = 'rgba(255,255,255,.7)'; fctx.lineWidth = 1; fctx.stroke();
+  // 눈
+  fctx.fillStyle = '#FFF'; fctx.beginPath(); fctx.arc(r * 0.35, -r * 0.35, 1.4, 0, Math.PI * 2); fctx.fill();
+  fctx.restore();
+}
+let overlay = null;   // 들판 위에 띄울 안내 문구
+function drawField(world) {
+  fctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  fctx.fillStyle = '#E6DEC8'; fctx.fillRect(0, 0, W, H);
+  for (const f of world.food) drawFood(f);
+  for (const b of world.birds) drawBird(b);
+  fctx.fillStyle = 'rgba(28,37,31,.75)'; fctx.font = '600 15px "IBM Plex Sans KR", sans-serif';
+  fctx.textAlign = 'left'; fctx.textBaseline = 'top';
+  fctx.fillText(world.env.name, 14, 12);
+  let msg = overlay;
+  if (!world.birds.length) msg = ['집단이 모두 사라졌습니다', '환경에 맞는 부리가 하나도 없었습니다.'];
+  if (msg) {
+    fctx.fillStyle = 'rgba(0,0,0,.5)'; fctx.fillRect(0, 0, W, H);
+    fctx.fillStyle = '#FFF'; fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+    fctx.font = '700 28px "Gowun Batang", serif';
+    fctx.fillText(msg[0], W / 2, H / 2 - 14);
+    fctx.font = '15px "IBM Plex Sans KR", sans-serif';
+    fctx.fillText(msg[1], W / 2, H / 2 + 22);
+  }
+}
+function prep(c, w, h) {
+  const r = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return g;
+}
+function drawPie(c) {
+  const g = prep(document.getElementById('pie'), 140, 140);
+  const cx = 70, cy = 70, R = 66;
+  if (!c.n) { g.strokeStyle = css('--line'); g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R - 1, 0, Math.PI * 2); g.stroke(); return; }
+  let a = -Math.PI / 2;
+  for (const k of KEYS) {
+    const s = c[k] / c.n; if (!s) continue;
+    g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a, a + s * Math.PI * 2); g.closePath();
+    g.fillStyle = PHENO[k].color; g.fill(); g.strokeStyle = css('--panel'); g.lineWidth = 2; g.stroke();
+    a += s * Math.PI * 2;
+  }
+}
+function drawLine(world) {
+  const el = document.getElementById('line');
+  const Wd = Math.max(260, el.clientWidth), Ht = 200;
+  const g = prep(el, Wd, Ht);
+  const L = 36, R = 10, T = 18, B = 24, pw = Wd - L - R, ph = Ht - T - B;
+  g.font = '12px "IBM Plex Sans KR", sans-serif';
+  g.strokeStyle = css('--line'); g.fillStyle = css('--muted'); g.lineWidth = 1;
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (const v of [0, .5, 1]) { const y = T + ph * (1 - v); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.fillText(v * 100 + '%', L - 6, y); }
+  const h = world.history; if (h.length < 2) return;
+  const x = i => L + pw * i / (h.length - 1);
+  // 환경 변화 지점 (세로 점선)
+  g.setLineDash([3, 4]); g.strokeStyle = css('--muted'); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  for (let i = 1; i < h.length; i++) if (h[i].envId !== h[i - 1].envId) {
+    g.beginPath(); g.moveTo(x(i), T - 4); g.lineTo(x(i), T + ph); g.stroke();
+    g.fillText(h[i].envName, Math.min(x(i) + 4, L + pw - 84), T - 6);
+  }
+  g.setLineDash([]);
+  for (const k of KEYS) {
+    g.strokeStyle = PHENO[k].color; g.lineWidth = 2.2; g.beginPath();
+    let on = false;
+    h.forEach((s, i) => { if (s.empty) { on = false; return; } const y = T + ph * (1 - s[k]); on ? g.lineTo(x(i), y) : g.moveTo(x(i), y); on = true; });
+    g.stroke();
+  }
+  g.fillStyle = css('--muted'); g.textBaseline = 'alphabetic';
+  g.textAlign = 'left'; g.fillText('세대 ' + h[0].gen.toFixed(1), L, Ht - 5);
+  g.textAlign = 'right'; g.fillText('세대 ' + h[h.length - 1].gen.toFixed(1), L + pw, Ht - 5);
+}
+function updateUI(world) {
+  const c = world.counts();
+  document.getElementById('sPop').textContent = c.n;
+  document.getElementById('sGen').textContent = c.gen.toFixed(1);
+  const cell = k => {
+    const p = PHENO[k], pc = c.n ? (c[k] / c.n * 100).toFixed(0) : 0;
+    return `<div class="c"><b><i style="background:${p.color}"></i>${p.name}</b><span>${p.geno} → ${p.food}</span><strong>${c[k]}마리, ${pc}%</strong></div>`;
+  };
+  document.getElementById('pheno').innerHTML =
+    `<div class="h"></div><div class="h">단단 (B_)</div><div class="h">얇음 (bb)</div>` +
+    `<div class="h">긴<br>A_</div>${cell('LH')}${cell('LT')}` +
+    `<div class="h">짧은<br>aa</div>${cell('SH')}${cell('ST')}`;
+  const fA = c.n ? c.A / (2 * c.n) : 0, fB = c.n ? c.B / (2 * c.n) : 0;
+  document.getElementById('fA').textContent = c.n ? `${fA.toFixed(2)} : ${(1 - fA).toFixed(2)}` : '–';
+  document.getElementById('fB').textContent = c.n ? `${fB.toFixed(2)} : ${(1 - fB).toFixed(2)}` : '–';
+  document.getElementById('barA').style.width = fA * 100 + '%';
+  document.getElementById('barB').style.width = fB * 100 + '%';
+  drawPie(c); drawLine(world);
+  const m = world.lastMating;
+  document.getElementById('mating').innerHTML = m
+    ? `<div class="mating">부모 <code>${m.p}</code> × <code>${m.q}</code><br>
+       생식세포 <code>${m.g1}</code> + <code>${m.g2}</code><br>
+       자손 <code>${m.child}</code> → <span style="color:${PHENO[m.pheno].color};font-weight:600">${PHENO[m.pheno].name}</span></div>
+       <p class="small" style="margin-top:6px">각 부모는 길이 유전자와 굵기 유전자에서 하나씩, 서로 독립적으로 무작위로 물려줍니다.${m.mut ? ' 이번에는 돌연변이가 일어났습니다.' : ''}</p>`
+    : '<p class="small">두 성체가 부딪히면 여기에 나타납니다.</p>';
+  document.getElementById('log').innerHTML = world.events.map(e => `<li><time>세대 ${e.gen}</time><span>${e.text}</span></li>`).join('');
+  if (mode === 'scenario' && scen) updateScenProgress();
+}
+
+/* ---------------- 모드와 조작 ---------------- */
+const world = new World();
+let mode = 'scenario';
+let running = false, spf = 4, frame = 0;
+let scen = null;      // { def, step, t, done }
+
+const playBtn = document.getElementById('play');
+const setRun = v => { running = v; playBtn.textContent = v ? '일시정지' : (scen && scen.done ? '끝남' : '시작'); playBtn.disabled = !!(scen && scen.done && mode === 'scenario'); };
+playBtn.onclick = () => {
+  if (mode === 'scenario' && !scen) return;
+  setRun(!running);
+};
+document.getElementById('speed').onchange = e => spf = +e.target.value;
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  document.getElementById('scenPanel').hidden = m !== 'scenario';
+  document.getElementById('freePanel').hidden = m !== 'free';
+  document.querySelectorAll('[data-free]').forEach(el => el.hidden = m !== 'free');
+  scen = null;
+  if (m === 'scenario') {
+    Object.assign(settings, DEFAULTS);
+    world.reset('carrier', PRESETS.seed);
+    overlay = ['시나리오를 고르세요', '오른쪽 목록에서 하나를 누르면 시작합니다.'];
+    setRun(false);
+    renderScenList();
+  } else {
+    overlay = null;
+    settings.foodRate = +document.getElementById('foodAmt').value;
+    settings.mutation = +document.getElementById('mut').value / 100;
+    freeEnvKey = 'seed'; setSliders(PRESETS.seed.mix);
+    world.reset(document.getElementById('startPop').value, PRESETS.seed);
+    renderEnvButtons();
+    setRun(true);
+  }
+  updateUI(world); drawField(world);
+}
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { if (b.dataset.mode !== mode) setMode(b.dataset.mode); });
+
+/* ----- 추천 시나리오 ----- */
+const scenPanel = document.getElementById('scenPanel');
+function renderScenList() {
+  scenPanel.innerHTML = `<h2>추천 시나리오</h2><div class="scen-list">` +
+    SCENARIOS.map((s, i) => `<button data-i="${i}"><b>${s.title}</b><span>${s.summary}</span><small>환경 ${s.steps.length}단계: ${s.steps.map(st => PRESETS[st.env].name).join(', ')}</small></button>`).join('') +
+    `</div><p class="hint">시나리오에서는 환경이 정해진 순서대로 자동으로 바뀝니다. 직접 조절하려면 자유 실험을 고르세요.</p>`;
+  scenPanel.querySelectorAll('[data-i]').forEach(b => b.onclick = () => startScenario(SCENARIOS[+b.dataset.i]));
+}
+function startScenario(def) {
+  Object.assign(settings, DEFAULTS);
+  scen = { def, step: 0, t: 0, done: false };
+  world.reset(def.start, PRESETS[def.steps[0].env]);
+  overlay = null;
+  renderScenario();
+  setRun(true);
+  updateUI(world);
+}
+function advanceScenario() {
+  const steps = scen.def.steps;
+  if (scen.step < steps.length - 1) {
+    scen.step++; scen.t = 0;
+    world.setEnv(PRESETS[steps[scen.step].env]);
+    renderScenario();
+  } else {
+    scen.done = true; scen.t = steps[scen.step].frames;
+    setRun(false);
+    renderScenario();
+  }
+}
+function renderScenario() {
+  const { def, step, done } = scen;
+  const st = def.steps[step];
+  let html = `<div class="scen-head"><h2>${def.title}</h2><button class="linkbtn" id="backList">다른 시나리오</button></div>`;
+  html += `<ol class="steps">` + def.steps.map((s, i) => {
+    const cls = done || i < step ? 'done' : i === step ? 'now' : '';
+    const bar = i === step && !done ? `<div class="prog"><i id="progBar" style="width:0%"></i></div>` : '';
+    return `<li class="${cls}"><span>${PRESETS[s.env].name}${bar}</span></li>`;
+  }).join('') + `</ol>`;
+  if (done) {
+    const c = world.counts();
+    html += `<div class="result"><h3>결과</h3><p>${def.lesson(c)}</p><p class="small">평균 ${c.gen.toFixed(1)}세대가 지났습니다. 같은 시나리오도 난수 때문에 실행할 때마다 조금씩 달라집니다.</p></div>`;
+    html += `<div class="btnrow"><button id="again" class="primary">다시 실행</button></div>`;
+  } else {
+    html += `<div class="narr"><p>${st.text}</p><p class="q"><b>관찰 포인트</b> ${st.q}</p></div>`;
+    html += `<div class="btnrow"><button id="skip">${step < def.steps.length - 1 ? '다음 환경으로 넘어가기' : '결과 보기'}</button><button id="again">처음부터</button></div>`;
+  }
+  scenPanel.innerHTML = html;
+  document.getElementById('backList').onclick = () => { scen = null; overlay = ['시나리오를 고르세요', '오른쪽 목록에서 하나를 누르면 시작합니다.']; setRun(false); renderScenList(); };
+  document.getElementById('again').onclick = () => startScenario(def);
+  const skip = document.getElementById('skip'); if (skip) skip.onclick = () => { advanceScenario(); updateUI(world); };
+}
+function updateScenProgress() {
+  const bar = document.getElementById('progBar');
+  if (bar && !scen.done) bar.style.width = Math.min(100, scen.t / scen.def.steps[scen.step].frames * 100) + '%';
+}
+
+/* ----- 자유 실험 ----- */
+let freeEnvKey = 'seed';
+const envBox = document.getElementById('envs');
+function renderEnvButtons() {
+  envBox.innerHTML = Object.entries(PRESETS).map(([k, e]) => {
+    const main = k === 'mixed' ? null : KEYS.reduce((a, b) => e.mix[a] >= e.mix[b] ? a : b);
+    const dot = main ? `<i style="background:${PHENO[main].color}"></i>` : `<i style="background:conic-gradient(#8A5A2B 0 25%,#3F8A4A 0 50%,#C2453B 0 75%,#4C68B0 0)"></i>`;
+    return `<button data-env="${k}" aria-pressed="${k === freeEnvKey}">${dot}${e.name}</button>`;
+  }).join('');
+}
+envBox.addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn || btn.dataset.env === freeEnvKey) return;
+  freeEnvKey = btn.dataset.env;
+  world.setEnv(PRESETS[freeEnvKey]); setSliders(PRESETS[freeEnvKey].mix);
+  renderEnvButtons(); updateUI(world);
+});
+const mixBox = document.getElementById('mixSliders');
+mixBox.innerHTML = KEYS.map(k => `<div class="sl"><div class="row"><label for="mix${k}"><i style="background:${PHENO[k].color}"></i>${PHENO[k].food}</label><output id="omix${k}"></output></div><input type="range" id="mix${k}" min="0" max="100" step="1"></div>`).join('');
+function readMix() { const m = {}; KEYS.forEach(k => m[k] = +document.getElementById('mix' + k).value); return m; }
+function showMixPct() {
+  const m = readMix(), t = KEYS.reduce((s, k) => s + m[k], 0);
+  KEYS.forEach(k => document.getElementById('omix' + k).textContent = t ? Math.round(m[k] / t * 100) + '%' : '0%');
+}
+function setSliders(mix) { KEYS.forEach(k => document.getElementById('mix' + k).value = mix[k]); showMixPct(); }
+KEYS.forEach(k => {
+  const el = document.getElementById('mix' + k);
+  el.addEventListener('input', () => {
+    showMixPct();
+    const custom = { name: '직접 만든 환경', mix: readMix() };
+    // 끌고 있는 동안은 기록 없이 바로 반영하고, 손을 뗄 때 기록한다
+    world.env = { name: custom.name, mix: custom.mix };
+    if (freeEnvKey !== 'custom') { freeEnvKey = 'custom'; renderEnvButtons(); }
+  });
+  el.addEventListener('change', () => {
+    const m = readMix(), t = KEYS.reduce((s, q) => s + m[q], 0);
+    world.setEnv({ name: '직접 만든 환경', mix: m }, true);
+    world.log('먹이 비율 변경: ' + KEYS.map(q => `${PHENO[q].food} ${t ? Math.round(m[q] / t * 100) : 0}%`).join(', '));
+    updateUI(world);
+  });
+});
+const foodAmt = document.getElementById('foodAmt'), mutEl = document.getElementById('mut');
+const showFood = () => { settings.foodRate = +foodAmt.value; document.getElementById('oFood').textContent = Math.round(foodAmt.value * 100) + '%'; };
+const showMut = () => { settings.mutation = +mutEl.value / 100; document.getElementById('oMut').textContent = (+mutEl.value).toFixed(1) + '%'; };
+foodAmt.oninput = () => { if (mode === 'free') showFood(); };
+mutEl.oninput = () => { if (mode === 'free') showMut(); };
+document.getElementById('oFood').textContent = '50%'; document.getElementById('oMut').textContent = '1.0%';
+const freeReset = () => {
+  world.reset(document.getElementById('startPop').value, freeEnvKey === 'custom' ? { name: '직접 만든 환경', mix: readMix() } : PRESETS[freeEnvKey]);
+  setRun(true); updateUI(world);
+};
+document.getElementById('reset').onclick = freeReset;
+document.getElementById('startPop').onchange = freeReset;
+
+document.getElementById('lineLegend').innerHTML = KEYS.map(k => `<span><i style="background:${PHENO[k].color}"></i>${PHENO[k].name}</span>`).join('') + '<span>세로 점선: 환경 변화</span>';
+
+new ResizeObserver(() => { sizeField(); drawField(world); drawLine(world); }).observe(field);
+function loop() {
+  if (running) {
+    for (let i = 0; i < spf; i++) {
+      world.step();
+      if (mode === 'scenario' && scen && !scen.done) {
+        scen.t++;
+        if (scen.t >= scen.def.steps[scen.step].frames) { advanceScenario(); updateUI(world); break; }
+      }
+    }
+  }
+  drawField(world);
+  if (++frame % 12 === 0) updateUI(world);
+  requestAnimationFrame(loop);
+}
+sizeField();
+setMode('scenario');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
